@@ -1,0 +1,10 @@
+.env
+*.keystore
+wallet_keystore.json
+monitor_state.json
+monitor_state.json.tmp
+btc_monitor_state.json
+btc_monitor_state.tmp
+__pycache__/
+*.py[cod]
+.venv/
