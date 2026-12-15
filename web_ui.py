@@ -123,6 +123,18 @@ def is_local_host(host_header: str | None) -> bool:
     return hostname in {"127.0.0.1", "localhost"}
 
 
+def resolve_python_executable(base_dir: Path = BASE_DIR) -> str:
+    """Prefer the project's local .venv Python when present; otherwise use sys.executable."""
+    candidates = [
+        base_dir / ".venv" / "Scripts" / "python.exe",
+        base_dir / ".venv" / "bin" / "python",
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    return sys.executable
+
+
 class ManagedProcess:
     """Thread-safe wrapper around a single background monitor subprocess."""
 
@@ -399,7 +411,8 @@ def make_handler(app_state: AppState) -> type[BaseHTTPRequestHandler]:
                     return
 
                 if path == "/api/btc/start":
-                    cmd = [sys.executable, str(app_state.base_dir / "btc_address_tracker.py")]
+                    py_exe = resolve_python_executable(app_state.base_dir)
+                    cmd = [py_exe, str(app_state.base_dir / "btc_address_tracker.py")]
                     address = str(body.get("address", "")).strip()
                     network = str(body.get("network", "mainnet")).strip().lower()
                     interval = str(body.get("interval", "")).strip()
@@ -436,7 +449,8 @@ def make_handler(app_state: AppState) -> type[BaseHTTPRequestHandler]:
                     return
 
                 if path == "/api/eth/start":
-                    cmd = [sys.executable, str(app_state.base_dir / "monitor.py")]
+                    py_exe = resolve_python_executable(app_state.base_dir)
+                    cmd = [py_exe, str(app_state.base_dir / "monitor.py")]
                     if bool(body.get("once", False)):
                         cmd.append("--once")
                     ok, message = app_state.processes["eth"].start(cmd, cwd=app_state.base_dir)

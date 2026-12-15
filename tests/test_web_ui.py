@@ -57,6 +57,16 @@ class TestWebUiHelpers(unittest.TestCase):
         with self.assertRaises(ValueError):
             web_ui.create_eth_keystore("keystores/test.json", "short", "short")
 
+    def test_resolve_python_executable_prefers_local_venv(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            self.assertEqual(web_ui.resolve_python_executable(root), web_ui.sys.executable)
+
+            fake_venv_py = root / ".venv" / "Scripts" / "python.exe"
+            fake_venv_py.parent.mkdir(parents=True, exist_ok=True)
+            fake_venv_py.write_text("", encoding="utf-8")
+            self.assertEqual(web_ui.resolve_python_executable(root), str(fake_venv_py))
+
 
 class TestWebUiHttpEndpoints(unittest.TestCase):
     def setUp(self) -> None:
