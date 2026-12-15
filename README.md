@@ -8,6 +8,9 @@
 wallet_setup.py          本機產生 Ethereum 帳戶，輸出密碼加密 keystore（預設於 keystores/）與公開地址
 monitor.py               輪詢 Etherscan V2（原生 ETH / ERC-20 / 內部交易），發送 Telegram 告警
 btc_address_tracker.py   零依賴追蹤 Bitcoin 地址餘額、Mempool→已確認狀態，支援選配 Telegram 告警
+web_ui.py                本機 Web 控制台伺服器（127.0.0.1，零外部依賴）
+ui/index.html            Web 控制台前端頁面
+UI_GUIDE.md              Web 使用者介面操作說明
 tests/                   單元測試（unittest / pytest 相容）
 .github/workflows/ci.yml GitHub Actions 自動測試流程
 .env                     API、Bot 與監控地址設定（由 .env.example 複製，不提交版控）
@@ -90,7 +93,19 @@ py btc_address_tracker.py --testnet -a "Test:tb1q..." --once
 
 ---
 
-## 三、執行單元測試
+## 三、本機 Web 使用者介面（UI）
+
+若希望透過瀏覽器操作監控、查詢餘額、編輯 `.env` 與建立實驗錢包，可直接執行：
+
+```powershell
+py web_ui.py
+```
+
+詳細分頁操作與資安設計說明請參閱 [UI_GUIDE.md](UI_GUIDE.md)。
+
+---
+
+## 四、執行單元測試
 
 不需安裝額外套件即可用標準函式庫執行：
 

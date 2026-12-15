@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>區塊鏈公開地址監控控制台</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a2f;
+      --panel-alt: #18233f;
+      --border: #263459;
+      --text: #e6ecf8;
+      --muted: #93a4c8;
+      --accent: #4f8cff;
+      --accent-hover: #3b76ea;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", sans-serif;
+      background: radial-gradient(circle at top right, #162244 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 24px 18px 48px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: 0.3px;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .status-strip {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+    .dot.running {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    nav.tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .tab-btn {
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.92rem;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); border-color: var(--accent); }
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 1.08rem;
+    }
+
+    .card .hint {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="password"],
+    select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--text);
+      padding-top: 8px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button.btn {
+      padding: 9px 15px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #fff;
+      background: var(--accent);
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+    button.btn:hover { background: var(--accent-hover); }
+    button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.btn.secondary {
+      background: var(--panel-alt);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    button.btn.secondary:hover { border-color: var(--accent); }
+    button.btn.danger { background: var(--danger); }
+    button.btn.danger:hover { background: #dc2626; }
+    button.btn.success { background: #16a34a; }
+    button.btn.success:hover { background: #15803d; }
+
+    pre.console {
+      margin: 10px 0 0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: #070b15;
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      max-height: 280px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .snapshot-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 10px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+    }
+
+    .balance-big {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #93c5fd;
+      font-family: var(--mono);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.83rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; }
+    td a { color: #93c5fd; text-decoration: none; font-family: var(--mono); }
+    td a:hover { text-decoration: underline; }
+
+    .alert-box {
+      padding: 10px 13px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-size: 0.87rem;
+      display: none;
+    }
+    .alert-box.show { display: block; }
+    .alert-box.ok {
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      color: #bbf7d0;
+    }
+    .alert-box.err {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
+    .security-note {
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      font-size: 0.84rem;
+      margin-bottom: 14px;
+    }
+
+    .secret-pill {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+    }
+    .secret-pill.missing {
+      background: rgba(148, 163, 184, 0.18);
+      color: #cbd5e1;
+    }
+
+    .mono { font-family: var(--mono); word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>區塊鏈公開地址監控控制台</h1>
+        <p class="subtitle">Watch-only 本機控制台（僅限 127.0.0.1，不上傳私鑰或敏感憑證）</p>
+      </div>
+      <div class="status-strip">
+        <div class="badge"><span id="dot-btc" class="dot"></span><span id="txt-btc">BTC：已停止</span></div>
+        <div class="badge"><span id="dot-eth" class="dot"></span><span id="txt-eth">ETH：已停止</span></div>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="btc">Bitcoin 追蹤器</button>
+      <button class="tab-btn" data-tab="eth">Ethereum 監控</button>
+      <button class="tab-btn" data-tab="env">設定檔 (.env)</button>
+      <button class="tab-btn" data-tab="wallet">建立 ETH 錢包</button>
+    </nav>
+
+    <!-- TAB 1: BTC -->
+    <section id="tab-btc" class="tab-panel active">
+      <div class="card">
+        <h2>Bitcoin 公開地址追蹤（零依賴）</h2>
+        <p class="hint">使用 Blockstream 公開 Esplora API，可即時查詢餘額／近期交易，或啟動背景輪詢監控新交易與 Mempool→已確認狀態。</p>
+        <div class="grid">
+          <label class="field">
+            公開地址（支援多筆逗號分隔與 Label:Address）
+            <input id="btc-address" type="text" placeholder="例如 Cold:bc1q...（留空則讀取 .env）" />
+          </label>
+          <label class="field">
+            網路
+            <select id="btc-network">
+              <option value="mainnet">Mainnet（主網）</option>
+              <option value="testnet">Testnet（測試網）</option>
+            </select>
+          </label>
+          <label class="field">
+            輪詢間隔（秒，最低 15）
+            <input id="btc-interval" type="number" min="15" value="60" />
+          </label>
+          <label class="field">
+            大額轉出門檻（BTC，選填）
+            <input id="btc-large-out" type="text" placeholder="例如 0.01" />
+          </label>
+        </div>
+        <label class="checkbox-row">
+          <input id="btc-telegram" type="checkbox" />
+          啟用 Telegram 推播通知（需於「設定檔」填入 Bot Token 與 Chat ID）
+        </label>
+        <div class="actions">
+          <button id="btn-btc-query" class="btn secondary">即時查詢餘額與交易</button>
+          <button id="btn-btc-start" class="btn success">啟動背景監控</button>
+          <button id="btn-btc-stop" class="btn danger">停止監控</button>
+        </div>
+        <div id="btc-msg" class="alert-box"></div>
+        <div id="btc-snapshot" class="snapshot-box" style="display:none;"></div>
+      </div>
+
+      <div class="card">
+        <h2>BTC 監控即時日誌</h2>
+        <pre id="btc-logs" class="console">（尚未啟動）</pre>
+      </div>
+    </section>
+
+    <!-- TAB 2: ETH -->
+    <section id="tab-eth" class="tab-panel">
+      <div class="card">
+        <h2>Ethereum / EVM 地址監控（Etherscan V2 + Telegram）</h2>
+        <p class="hint">啟動前請先至「設定檔 (.env)」填入 Etherscan API Key、Telegram 憑證與欲監控的 0x 公開地址（支援原生 ETH、ERC-20 與內部交易）。</p>
+        <div id="eth-summary" class="snapshot-box">讀取設定中...</div>
+        <div class="actions">
+          <button id="btn-eth-once" class="btn secondary">執行單次測試 (--once)</button>
+          <button id="btn-eth-start" class="btn success">啟動持續監控</button>
+          <button id="btn-eth-stop" class="btn danger">停止監控</button>
+        </div>
+        <div id="eth-msg" class="alert-box"></div>
+      </div>
+
+      <div class="card">
+        <h2>ETH 監控即時日誌</h2>
+        <pre id="eth-logs" class="console">（尚未啟動）</pre>
+      </div>
+    </section>
+
+    <!-- TAB 3: ENV -->
+    <section id="tab-env" class="tab-panel">
+      <div class="card">
+        <h2>本機設定檔（.env）管理</h2>
+        <p class="hint">設定會直接寫入專案根目錄的 <code>.env</code>（已加入 .gitignore）。基於資安考量，已儲存的 API Key 與 Bot Token 不會以明文回傳；若不需更改請留空。</p>
+        <div class="grid">
+          <label class="field">
+            <span>ETHERSCAN_API_KEY <span id="pill-etherscan" class="secret-pill missing">未設定</span></span>
+            <input id="env-ETHERSCAN_API_KEY" type="password" placeholder="輸入新 Key，留空則維持原值" />
+          </label>
+          <label class="field">
+            <span>TELEGRAM_BOT_TOKEN <span id="pill-telegram" class="secret-pill missing">未設定</span></span>
+            <input id="env-TELEGRAM_BOT_TOKEN" type="password" placeholder="輸入新 Token，留空則維持原值" />
+          </label>
+          <label class="field">
+            TELEGRAM_CHAT_ID
+            <input id="env-TELEGRAM_CHAT_ID" type="text" placeholder="數字 Chat ID" />
+          </label>
+          <label class="field">
+            ETH 監控地址（WATCH_ADDRESSES）
+            <input id="env-WATCH_ADDRESSES" type="text" placeholder="Main:0x...,Cold:0x..." />
+          </label>
+          <label class="field">
+            ETH 網路（CHAIN_ID）
+            <select id="env-CHAIN_ID">
+              <option value="1">1 - Ethereum Mainnet</option>
+              <option value="11155111">11155111 - Sepolia Testnet</option>
+              <option value="17000">17000 - Holesky Testnet</option>
+              <option value="560048">560048 - Hoodi Testnet</option>
+              <option value="137">137 - Polygon PoS</option>
+              <option value="42161">42161 - Arbitrum One</option>
+              <option value="10">10 - Optimism</option>
+              <option value="8453">8453 - Base</option>
+            </select>
+          </label>
+          <label class="field">
+            ETH 輪詢間隔（秒）
+            <input id="env-POLL_INTERVAL_SECONDS" type="number" min="15" placeholder="60" />
+          </label>
+          <label class="field">
+            ETH 大額轉出警報門檻（ETH）
+            <input id="env-LARGE_OUTGOING_ETH_THRESHOLD" type="text" placeholder="例如 0.5" />
+          </label>
+          <label class="field">
+            BTC 監控地址（BTC_WATCH_ADDRESSES）
+            <input id="env-BTC_WATCH_ADDRESSES" type="text" placeholder="Cold:bc1q..." />
+          </label>
+          <label class="field">
+            BTC 網路（BTC_NETWORK）
+            <select id="env-BTC_NETWORK">
+              <option value="mainnet">mainnet</option>
+              <option value="testnet">testnet</option>
+            </select>
+          </label>
+          <label class="field">
+            BTC 大額轉出門檻（BTC）
+            <input id="env-BTC_LARGE_OUTGOING_THRESHOLD" type="text" placeholder="例如 0.01" />
+          </label>
+        </div>
+        <div class="grid" style="margin-top:8px;">
+          <label class="checkbox-row"><input id="env-MONITOR_ERC20" type="checkbox" checked />監控 ERC-20 代幣轉帳</label>
+          <label class="checkbox-row"><input id="env-MONITOR_INTERNAL" type="checkbox" checked />監控內部 ETH 轉帳</label>
+          <label class="checkbox-row"><input id="env-ALERT_ZERO_VALUE_TX" type="checkbox" />通知 0 ETH 原生合約互動</label>
+          <label class="checkbox-row"><input id="env-BTC_ENABLE_TELEGRAM" type="checkbox" />BTC 預設開啟 Telegram 通知</label>
+        </div>
+        <div class="actions">
+          <button id="btn-env-save" class="btn">儲存至 .env</button>
+          <button id="btn-env-reload" class="btn secondary">重新讀取</button>
+        </div>
+        <div id="env-msg" class="alert-box"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: WALLET -->
+    <section id="tab-wallet" class="tab-panel">
+      <div class="card">
+        <h2>本機建立 Ethereum 加密實驗錢包</h2>
+        <div class="security-note">
+          資安提醒：私鑰僅在本機 Python 程序中產生並立即以密碼加密寫入 keystore，不會傳回瀏覽器或上傳網路。請離線妥善備份 keystore 檔案與密碼。
+        </div>
+        <div class="grid">
+          <label class="field">
+            Keystore 輸出路徑（預設存於 .gitignore 忽略的 keystores/）
+            <input id="wallet-path" type="text" value="keystores/wallet_keystore.json" />
+          </label>
+          <label class="field">
+            設定高強度密碼（至少 12 字元）
+            <input id="wallet-pass" type="password" placeholder="至少 12 字元" />
+          </label>
+          <label class="field">
+            再次確認密碼
+            <input id="wallet-confirm" type="password" placeholder="再次輸入密碼" />
+          </label>
+        </div>
+        <div class="actions">
+          <button id="btn-wallet-create" class="btn">產生加密 Keystore</button>
+        </div>
+        <div id="wallet-msg" class="alert-box"></div>
+        <div id="wallet-result" class="snapshot-box" style="display:none;"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function showMessage(elId, text, isError = false) {
+      const box = $(elId);
+      box.textContent = text;
+      box.className = `alert-box show ${isError ? "err" : "ok"}`;
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function api(path, options = {}) {
+      const resp = await fetch(path, {
+        headers: { "Content-Type": "application/json" },
+        ...options,
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        throw new Error(data.error || data.message || `HTTP ${resp.status}`);
+      }
+      return data;
+    }
+
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        $("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // Status & log polling
+    async function refreshStatus() {
+      try {
+        const data = await api("/api/status");
+        for (const key of ["btc", "eth"]) {
+          const info = data[key];
+          const dot = $("dot-" + key);
+          const txt = $("txt-" + key);
+          const logEl = $(key + "-logs");
+          dot.classList.toggle("running", info.running);
+          txt.textContent = `${key.toUpperCase()}：${info.running ? `監控中 (PID ${info.pid})` : "已停止"}`;
+          if (info.logs && info.logs.length > 0) {
+            const atBottom = logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 24;
+            logEl.textContent = info.logs.join("\n");
+            if (atBottom) logEl.scrollTop = logEl.scrollHeight;
+          }
+        }
+      } catch (err) {
+        // Silent retry during polling
+      }
+    }
+
+    // Load .env into UI
+    async function loadEnv() {
+      try {
+        const data = await api("/api/env");
+        const v = data.values || {};
+        const s = data.secrets_configured || {};
+
+        $("pill-etherscan").textContent = s.ETHERSCAN_API_KEY ? "已設定" : "未設定";
+        $("pill-etherscan").className = `secret-pill ${s.ETHERSCAN_API_KEY ? "" : "missing"}`;
+        $("pill-telegram").textContent = s.TELEGRAM_BOT_TOKEN ? "已設定" : "未設定";
+        $("pill-telegram").className = `secret-pill ${s.TELEGRAM_BOT_TOKEN ? "" : "missing"}`;
+
+        $("env-ETHERSCAN_API_KEY").value = "";
+        $("env-TELEGRAM_BOT_TOKEN").value = "";
+        $("env-TELEGRAM_CHAT_ID").value = v.TELEGRAM_CHAT_ID || "";
+        $("env-WATCH_ADDRESSES").value = v.WATCH_ADDRESSES || v.WATCH_ADDRESS || "";
+        $("env-CHAIN_ID").value = v.CHAIN_ID || "1";
+        $("env-POLL_INTERVAL_SECONDS").value = v.POLL_INTERVAL_SECONDS || "60";
+        $("env-LARGE_OUTGOING_ETH_THRESHOLD").value = v.LARGE_OUTGOING_ETH_THRESHOLD || "";
+        $("env-BTC_WATCH_ADDRESSES").value = v.BTC_WATCH_ADDRESSES || "";
+        $("env-BTC_NETWORK").value = v.BTC_NETWORK || "mainnet";
+        $("env-BTC_LARGE_OUTGOING_THRESHOLD").value = v.BTC_LARGE_OUTGOING_THRESHOLD || "";
+
+        $("env-MONITOR_ERC20").checked = (v.MONITOR_ERC20 || "true").toLowerCase() !== "false";
+        $("env-MONITOR_INTERNAL").checked = (v.MONITOR_INTERNAL || "true").toLowerCase() !== "false";
+        $("env-ALERT_ZERO_VALUE_TX").checked = (v.ALERT_ZERO_VALUE_TX || "false").toLowerCase() === "true";
+        $("env-BTC_ENABLE_TELEGRAM").checked = (v.BTC_ENABLE_TELEGRAM || "false").toLowerCase() === "true";
+
+        // Sync defaults into BTC panel if empty
+        if (!$("btc-address").value && v.BTC_WATCH_ADDRESSES) {
+          $("btc-address").value = v.BTC_WATCH_ADDRESSES;
+        }
+        if (v.BTC_NETWORK) $("btc-network").value = v.BTC_NETWORK;
+        if (v.BTC_LARGE_OUTGOING_THRESHOLD && !$("btc-large-out").value) {
+          $("btc-large-out").value = v.BTC_LARGE_OUTGOING_THRESHOLD;
+        }
+        $("btc-telegram").checked = $("env-BTC_ENABLE_TELEGRAM").checked;
+
+        // Render ETH summary card
+        const watchAddr = v.WATCH_ADDRESSES || v.WATCH_ADDRESS || "（尚未設定）";
+        $("eth-summary").innerHTML = `
+          <div><strong>監控地址：</strong><span class="mono">${escapeHtml(watchAddr)}</span></div>
+          <div><strong>網路 Chain ID：</strong>${escapeHtml(v.CHAIN_ID || "1")} ｜ <strong>輪詢間隔：</strong>${escapeHtml(v.POLL_INTERVAL_SECONDS || "60")} 秒</div>
+          <div><strong>憑證狀態：</strong>Etherscan API Key ${s.ETHERSCAN_API_KEY ? "✅" : "❌"} ｜ Telegram Bot ${s.TELEGRAM_BOT_TOKEN && v.TELEGRAM_CHAT_ID ? "✅" : "❌"}</div>
+        `;
+      } catch (err) {
+        showMessage("env-msg", "讀取 .env 失敗：" + err.message, true);
+      }
+    }
+
+    // BTC handlers
+    $("btn-btc-query").addEventListener("click", async () => {
+      const raw = $("btc-address").value.trim();
+      const firstEntry = raw.split(",")[0].trim();
+      const address = firstEntry.includes(":") ? firstEntry.split(":").pop().trim() : firstEntry;
+      if (!address) {
+        showMessage("btc-msg", "請先輸入要查詢的 Bitcoin 公開地址。", true);
+        return;
+      }
+      const btn = $("btn-btc-query");
+      btn.disabled = true;
+      showMessage("btc-msg", "正在向 Blockstream 查詢餘額與近期交易...", false);
+      try {
+        const res = await api("/api/btc/query", {
+          method: "POST",
+          body: JSON.stringify({ address, network: $("btc-network").value }),
+        });
+        showMessage("btc-msg", "查詢完成！", false);
+        const rows = (res.recent_transactions || [])
+          .map(
+            (tx) => `
+            <tr>
+              <td>${escapeHtml(tx.direction)}</td>
+              <td class="mono">${escapeHtml(tx.net_btc)}</td>
+              <td>${escapeHtml(tx.time)}</td>
+              <td><a href="${escapeHtml(tx.explorer_url)}" target="_blank" rel="noopener">${escapeHtml(tx.txid.slice(0, 14))}...</a></td>
+            </tr>`
+          )
+          .join("");
+
+        const box = $("btc-snapshot");
+        box.style.display = "block";
+        box.innerHTML = `
+          <div><strong>地址（${escapeHtml(res.network)}）：</strong><span class="mono">${escapeHtml(res.address)}</span></div>
+          <div style="margin-top:6px;">已確認可花費餘額：<span class="balance-big">${escapeHtml(res.confirmed_btc)}</span></div>
+          ${res.has_unconfirmed ? `<div style="color:#fde68a;">計入未確認 Mempool 後：約 <span class="mono">${escapeHtml(res.including_mempool_btc)}</span></div>` : ""}
+          ${rows ? `<table><thead><tr><th>方向</th><th>淨變化</th><th>狀態／時間</th><th>TxID</th></tr></thead><tbody>${rows}</tbody></table>` : `<div style="margin-top:8px;color:var(--muted);">尚無交易紀錄。</div>`}
+        `;
+      } catch (err) {
+        showMessage("btc-msg", err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("btn-btc-start").addEventListener("click", async () => {
+      try {
+        const res = await api("/api/btc/start", {
+          method: "POST",
+          body: JSON.stringify({
+            address: $("btc-address").value.trim(),
+            network: $("btc-network").value,
+            interval: $("btc-interval").value,
+            large_out_btc: $("btc-large-out").value.trim(),
+            telegram: $("btc-telegram").checked,
+          }),
+        });
+        showMessage("btc-msg", res.message, false);
+        refreshStatus();
+      } catch (err) {
+        showMessage("btc-msg", err.message, true);
+      }
+    });
+
+    $("btn-btc-stop").addEventListener("click", async () => {
+      try {
+        const res = await api("/api/btc/stop", { method: "POST", body: "{}" });
+        showMessage("btc-msg", res.message, false);
+        refreshStatus();
+      } catch (err) {
+        showMessage("btc-msg", err.message, true);
+      }
+    });
+
+    // ETH handlers
+    async function startEth(once) {
+      try {
+        const res = await api("/api/eth/start", {
+          method: "POST",
+          body: JSON.stringify({ once }),
+        });
+        showMessage("eth-msg", res.message, false);
+        refreshStatus();
+      } catch (err) {
+        showMessage("eth-msg", err.message, true);
+      }
+    }
+    $("btn-eth-once").addEventListener("click", () => startEth(true));
+    $("btn-eth-start").addEventListener("click", () => startEth(false));
+    $("btn-eth-stop").addEventListener("click", async () => {
+      try {
+        const res = await api("/api/eth/stop", { method: "POST", body: "{}" });
+        showMessage("eth-msg", res.message, false);
+        refreshStatus();
+      } catch (err) {
+        showMessage("eth-msg", err.message, true);
+      }
+    });
+
+    // ENV handlers
+    $("btn-env-save").addEventListener("click", async () => {
+      try {
+        const values = {
+          ETHERSCAN_API_KEY: $("env-ETHERSCAN_API_KEY").value,
+          TELEGRAM_BOT_TOKEN: $("env-TELEGRAM_BOT_TOKEN").value,
+          TELEGRAM_CHAT_ID: $("env-TELEGRAM_CHAT_ID").value,
+          WATCH_ADDRESSES: $("env-WATCH_ADDRESSES").value,
+          CHAIN_ID: $("env-CHAIN_ID").value,
+          POLL_INTERVAL_SECONDS: $("env-POLL_INTERVAL_SECONDS").value || "60",
+          LARGE_OUTGOING_ETH_THRESHOLD: $("env-LARGE_OUTGOING_ETH_THRESHOLD").value,
+          MONITOR_ERC20: $("env-MONITOR_ERC20").checked ? "true" : "false",
+          MONITOR_INTERNAL: $("env-MONITOR_INTERNAL").checked ? "true" : "false",
+          ALERT_ZERO_VALUE_TX: $("env-ALERT_ZERO_VALUE_TX").checked ? "true" : "false",
+          BTC_WATCH_ADDRESSES: $("env-BTC_WATCH_ADDRESSES").value,
+          BTC_NETWORK: $("env-BTC_NETWORK").value,
+          BTC_LARGE_OUTGOING_THRESHOLD: $("env-BTC_LARGE_OUTGOING_THRESHOLD").value,
+          BTC_ENABLE_TELEGRAM: $("env-BTC_ENABLE_TELEGRAM").checked ? "true" : "false",
+        };
+        const res = await api("/api/env", {
+          method: "POST",
+          body: JSON.stringify({ values }),
+        });
+        showMessage("env-msg", res.message, false);
+        await loadEnv();
+      } catch (err) {
+        showMessage("env-msg", err.message, true);
+      }
+    });
+    $("btn-env-reload").addEventListener("click", loadEnv);
+
+    // Wallet creation handler
+    $("btn-wallet-create").addEventListener("click", async () => {
+      const btn = $("btn-wallet-create");
+      btn.disabled = true;
+      try {
+        const res = await api("/api/wallet/create", {
+          method: "POST",
+          body: JSON.stringify({
+            output_path: $("wallet-path").value.trim(),
+            password: $("wallet-pass").value,
+            confirm: $("wallet-confirm").value,
+          }),
+        });
+        $("wallet-pass").value = "";
+        $("wallet-confirm").value = "";
+        showMessage("wallet-msg", "已安全建立加密 Keystore！", false);
+        const box = $("wallet-result");
+        box.style.display = "block";
+        box.innerHTML = `
+          <div><strong>公開地址：</strong><span class="mono">${escapeHtml(res.address)}</span></div>
+          <div style="margin-top:6px;"><strong>加密 Keystore 位置：</strong><span class="mono">${escapeHtml(res.keystore_path)}</span></div>
+          <div class="actions">
+            <button id="btn-copy-addr" class="btn secondary">複製公開地址</button>
+          </div>
+        `;
+        $("btn-copy-addr").addEventListener("click", () => {
+          navigator.clipboard.writeText(res.address);
+          showMessage("wallet-msg", "已複製公開地址，可貼到「設定檔 (.env)」進行監控。", false);
+        });
+      } catch (err) {
+        showMessage("wallet-msg", err.message, true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    loadEnv();
+    refreshStatus();
+    setInterval(refreshStatus, 2000);
+  </script>
+</body>
+</html>
