@@ -29,6 +29,12 @@ UI_HTML_PATH = BASE_DIR / "ui" / "index.html"
 ENV_PATH = BASE_DIR / ".env"
 
 SECRET_KEYS = {"ETHERSCAN_API_KEY", "TELEGRAM_BOT_TOKEN"}
+PLACEHOLDER_VALUES = {
+    "your_etherscan_api_key",
+    "123456:your_bot_token",
+    "your_numeric_chat_id",
+    "0xyourethereumaddress",
+}
 MANAGED_ENV_KEYS = [
     "ETHERSCAN_API_KEY",
     "TELEGRAM_BOT_TOKEN",
@@ -71,9 +77,20 @@ def parse_env_file(env_path: Path = ENV_PATH) -> dict[str, str]:
     return data
 
 
+def is_placeholder_value(value: str) -> bool:
+    cleaned = value.strip().lower()
+    if not cleaned:
+        return True
+    return cleaned in PLACEHOLDER_VALUES or cleaned.startswith("your_") or "your_bot_token" in cleaned
+
+
 def save_env_updates(updates: dict[str, str], env_path: Path = ENV_PATH) -> dict[str, str]:
     """Merge updates into .env atomically; blank secret fields keep existing values."""
     current = parse_env_file(env_path)
+    if "WATCH_ADDRESSES" in updates:
+        # Avoid leaving a stale legacy WATCH_ADDRESS (e.g. .env.example placeholder) behind.
+        current.pop("WATCH_ADDRESS", None)
+
     for key, raw_value in updates.items():
         if key not in MANAGED_ENV_KEYS:
             continue
@@ -109,10 +126,10 @@ def mask_env_for_client(env_data: dict[str, str]) -> dict[str, Any]:
     for key in MANAGED_ENV_KEYS:
         raw = env_data.get(key, "")
         if key in SECRET_KEYS:
-            secrets_configured[key] = bool(raw and not raw.startswith("your_") and "your_bot_token" not in raw)
+            secrets_configured[key] = not is_placeholder_value(raw)
             values[key] = ""
         else:
-            values[key] = raw
+            values[key] = "" if is_placeholder_value(raw) else raw
     return {"values": values, "secrets_configured": secrets_configured}
 
 

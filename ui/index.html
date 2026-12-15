@@ -561,7 +561,15 @@
         $("env-TELEGRAM_BOT_TOKEN").value = "";
         $("env-TELEGRAM_CHAT_ID").value = v.TELEGRAM_CHAT_ID || "";
         $("env-WATCH_ADDRESSES").value = v.WATCH_ADDRESSES || v.WATCH_ADDRESS || "";
-        $("env-CHAIN_ID").value = v.CHAIN_ID || "1";
+        const chainSelect = $("env-CHAIN_ID");
+        const chainId = v.CHAIN_ID || "1";
+        if (!Array.from(chainSelect.options).some((opt) => opt.value === chainId)) {
+          const customOpt = document.createElement("option");
+          customOpt.value = chainId;
+          customOpt.textContent = `${chainId} - Custom Chain`;
+          chainSelect.appendChild(customOpt);
+        }
+        chainSelect.value = chainId;
         $("env-POLL_INTERVAL_SECONDS").value = v.POLL_INTERVAL_SECONDS || "60";
         $("env-LARGE_OUTGOING_ETH_THRESHOLD").value = v.LARGE_OUTGOING_ETH_THRESHOLD || "";
         $("env-BTC_WATCH_ADDRESSES").value = v.BTC_WATCH_ADDRESSES || "";

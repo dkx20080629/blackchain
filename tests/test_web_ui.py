@@ -67,6 +67,31 @@ class TestWebUiHelpers(unittest.TestCase):
             fake_venv_py.write_text("", encoding="utf-8")
             self.assertEqual(web_ui.resolve_python_executable(root), str(fake_venv_py))
 
+    def test_placeholder_values_and_legacy_watch_address_cleanup(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            env_path = Path(tmpdir) / ".env"
+            env_path.write_text(
+                "ETHERSCAN_API_KEY=your_etherscan_api_key\n"
+                "TELEGRAM_BOT_TOKEN=123456:your_bot_token\n"
+                "TELEGRAM_CHAT_ID=your_numeric_chat_id\n"
+                "WATCH_ADDRESS=0xYourEthereumAddress\n",
+                encoding="utf-8",
+            )
+            masked = web_ui.mask_env_for_client(web_ui.parse_env_file(env_path))
+            self.assertFalse(masked["secrets_configured"]["ETHERSCAN_API_KEY"])
+            self.assertFalse(masked["secrets_configured"]["TELEGRAM_BOT_TOKEN"])
+            self.assertEqual(masked["values"]["TELEGRAM_CHAT_ID"], "")
+            self.assertEqual(masked["values"]["WATCH_ADDRESS"], "")
+
+            saved = web_ui.save_env_updates(
+                {"WATCH_ADDRESSES": "0x1111111111111111111111111111111111111111"},
+                env_path=env_path,
+            )
+            self.assertNotIn("WATCH_ADDRESS", saved)
+            self.assertEqual(
+                saved["WATCH_ADDRESSES"], "0x1111111111111111111111111111111111111111"
+            )
+
 
 class TestWebUiHttpEndpoints(unittest.TestCase):
     def setUp(self) -> None:
